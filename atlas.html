@@ -1,10 +1,10 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fleur · Garden atlas</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:3vw;background:#f6f2e7;color:#233f37;font:16px/1.5 Georgia,serif}header,section{display:flex;align-items:baseline;justify-content:space-between;gap:14px}h1{font:normal clamp(30px,4vw,60px) Georgia;margin:0}small,label,button,footer{font:12px/1.5 system-ui;letter-spacing:1px}small{color:#587064}main{display:grid;grid-template-columns: minmax(0,1fr) 300px;gap:32px;margin:22px 0}canvas{width:100%;border-radius:8px;display:block}button{background:#234e44;color:white;padding:8px 14px;border:none;border-radius:20px;cursor:pointer}h2{font-weight:normal;font-size:30px;margin:0}hr{border:0;border-top:1px solid #ccc9b8;margin:18px 0}p{margin:8px 0}#log p{border-bottom:1px solid #dcdacb;padding:6px 0}#log small{float:right}footer{color:#577060;letter-spacing:.3px}aside{min-width:0}#words{white-space:pre-line;font-size:19px;color:#944738}#view{font:18px/1.3 serif;letter-spacing:5px;margin:8px 0} @media(max-width:800px){main{grid-template-columns:1fr}header{flex-wrap:wrap}}
-</style>
+button:disabled{opacity:.4;cursor:default}</style>
 <header><h1>花兒 &nbsp; Fleur’s garden</h1><small id="date"></small></header>
 <main><div><canvas width="1024" height="1024" id="garden"></canvas><section style="margin-top:12px"><label><input id="trail" type="checkbox" checked> Recent path</label><label><input id="vision" type="checkbox"> Only her view</label><button id="find">Locate Fleur</button></section></div>
-<aside><small id="clock"></small><h2 id="loc"></h2><p id="weather"></p><small id="stats"></small><hr><small>LATEST MOVES</small><div id="log"></div><p id="words"></p><hr><small>LAST 5 × 5 OBSERVATION</small><div id="view"></div><footer>Read left to right, north at the top. The centre is the tile she occupied before her last action.</footer></aside></main>
+<aside><small id="clock"></small><h2 id="loc"></h2><p id="weather"></p><small id="stats"></small><hr><small>LATEST MOVES</small><div id="log"></div><hr><small>VERSE · <span id="when"></span></small><p lang="zh-Hant" id="words"></p><p style="font-style:italic;overflow-wrap:anywhere" id="render"></p><footer>Local machine translation · OPUS-MT<br>Fragmentary lines can be mistranslated.</footer><section style="margin-top:12px"><button id="prev">← Earlier</button><button id="next">Later →</button></section><hr><small>LAST 5 × 5 OBSERVATION</small><div id="view"></div><footer>Read left to right, north at the top. The centre is the tile she occupied before her last action.</footer></aside></main>
 <footer>Updated approximately every 15 minutes. The pink marker shows Fleur. Paths show up to 64 steps. Scenery is illustrative. Only the terrain, weather, objects and actions come from the simulation.</footer>
 <script src="garden.js"></script><script>
 const data=window.garden, $=id=>document.getElementById(id),l=data.l,p=l.p,x=p%32,y=p>>5,E=data.events,e=E.at(-1),a=e.result,ctx=$('garden').getContext('2d')
@@ -16,7 +16,9 @@ $('loc').textContent=place[a[3]]+'  ·  '+x+', '+y
 $('weather').textContent=({春:'Spring',夏:'Summer',秋:'Autumn',冬:'Winter'})[a[0]]+' · '+({雨:'Rain',雪:'Snow',光:'Clear'})[a[2]]+' · '+(a[1]=='夜'?'Night':'Day')+(a[5]=='螢'?' · Fireflies':'')
 $('stats').textContent=l.visited+' visited tiles · '+Object.keys(l.plants).length+' plants · '+l.water+'/2 water'+(l.hand?' · Carrying a flower':'')
 for(let r of E.slice(-6).reverse()){let q=document.createElement('p'),s=document.createElement('small');s.textContent=when(r.t);q.append(s,r.action);$('log').append(q)}
-$('words').textContent=E.filter(r=>r.text).at(-1)?.text||''
+const poems=data.poems||[];let at=poems.length-1
+function display(){const q=poems[at];$('words').textContent=q?.zh||'';$('render').textContent=q?.en||'No translation available';$('when').textContent=q?when(q.t):'';$('prev').disabled=at<=0;$('next').disabled=at>=poems.length-1}
+$('prev').onclick=()=>{at--;display()};$('next').onclick=()=>{at++;display()};display()
 $('view').innerText=e.sight.match(/.{5}/gu).join('\n')
 let seed=4,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),focus=false
 function oval(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill()}
