@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fleur · Garden atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:3vw;background:#f6f2e7;color:#233f37;font:16px/1.5 Georgia,serif}header,section{display:flex;align-items:baseline;justify-content:space-between;gap:14px}h1{font:normal clamp(30px,4vw,60px) Georgia;margin:0}small,label,button,footer{font:12px/1.5 system-ui;letter-spacing:1px}small{color:#587064}main{display:grid;grid-template-columns: minmax(0,1fr) 300px;gap:32px;margin:22px 0}canvas{width:100%;border-radius:8px;display:block}button{background:#234e44;color:white;padding:8px 14px;border:none;border-radius:20px;cursor:pointer}h2{font-weight:normal;font-size:30px;margin:0}hr{border:0;border-top:1px solid #ccc9b8;margin:18px 0}p{margin:8px 0}#log p{border-bottom:1px solid #dcdacb;padding:6px 0}#log small{float:right}footer{color:#577060;letter-spacing:.3px}aside{min-width:0}#words{white-space:pre-line;font-size:19px;color:#944738}#view{font:18px/1.3 serif;letter-spacing:5px;margin:8px 0} @media(max-width:800px){main{grid-template-columns:1fr}header{flex-wrap:wrap}}
+</style>
+<header><h1>花兒 &nbsp; Fleur’s garden</h1><small id="date"></small></header>
+<main><div><canvas width="1024" height="1024" id="garden"></canvas><section style="margin-top:12px"><label><input id="trail" type="checkbox" checked> Recent path</label><label><input id="vision" type="checkbox"> Only her view</label><button id="find">Locate Fleur</button></section></div>
+<aside><small id="clock"></small><h2 id="loc"></h2><p id="weather"></p><small id="stats"></small><hr><small>LATEST MOVES</small><div id="log"></div><p id="words"></p><hr><small>LAST 5 × 5 OBSERVATION</small><div id="view"></div><footer>Read left to right, north at the top. The centre is the tile she occupied before her last action.</footer></aside></main>
+<footer>Updated approximately every 15 minutes. The pink marker shows Fleur. Paths show up to 64 steps. Scenery is illustrative. Only the terrain, weather, objects and actions come from the simulation.</footer>
+<script src="garden.js"></script><script>
+const data=window.garden, $=id=>document.getElementById(id),l=data.l,p=l.p,x=p%32,y=p>>5,E=data.events,e=E.at(-1),a=e.result,ctx=$('garden').getContext('2d')
+const when=t=>'Day '+(Math.floor(t/24)+1)+' · '+String(t%24).padStart(2,'0')+':00'
+$('date').textContent=data.stamp
+$('clock').textContent=when(data.t)
+let place={家:'Cottage',水:'Lake',荷:'Lotus pond',地:'Path',草:'Grassland',橋:'Bridge'}
+$('loc').textContent=place[a[3]]+'  ·  '+x+', '+y
+$('weather').textContent=({春:'Spring',夏:'Summer',秋:'Autumn',冬:'Winter'})[a[0]]+' · '+({雨:'Rain',雪:'Snow',光:'Clear'})[a[2]]+' · '+(a[1]=='夜'?'Night':'Day')+(a[5]=='螢'?' · Fireflies':'')
+$('stats').textContent=l.visited+' visited tiles · '+Object.keys(l.plants).length+' plants · '+l.water+'/2 water'+(l.hand?' · Carrying a flower':'')
+for(let r of E.slice(-6).reverse()){let q=document.createElement('p'),s=document.createElement('small');s.textContent=when(r.t);q.append(s,r.action);$('log').append(q)}
+$('words').textContent=E.filter(r=>r.text).at(-1)?.text||''
+$('view').innerText=e.sight.match(/.{5}/gu).join('\n')
+let seed=4,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),focus=false
+function oval(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill()}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function tri(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-w,y);ctx.lineTo(x,y-h);ctx.lineTo(x+w,y);ctx.fill()}
+function flower(X,Y){for(let h=0;h<5;h++)oval(X+5*Math.sin(h*1.257),Y+5*Math.cos(h*1.257),4,4,'#ffe7df');oval(X,Y,3,3,'#ed916d')}
+function draw(){
+seed=4
+for(let j=0;j<32;j++)for(let i=0;i<32;i++){
+let X=i*32,Y=j*32,c=l.grid[j][i],water='水荷橋'.includes(c)
+rect(X,Y,32,32,water?'#55999a':c=='地'?'#d9c696':a[0]=='冬'?'#d9e3dd':a[0]=='秋'?'#c2af70':'#9db67b')
+for(let r=0;r<17;r++)oval(X+rand()*32,Y+rand()*32,water?rand()*10:rand()*6,water?.9:rand()*4,rand()<.5?'#ffface33':'#144d4520')
+}
+for(let j=0;j<32;j++)for(let i=0;i<32;i++){
+let X=i*32+16,Y=j*32+16,k=j*32+i,c=l.grid[j][i]
+if(c=='樹'){oval(X+4,Y+5,18,11,'#38543e55');rect(X-2,Y-13,5,21,'#635031');for(let h=0;h<3;h++)tri(X,Y-h*9,19-3*h,26,['#235448','#39735c','#548766'][h])}
+if(c=='山'){oval(X,Y+3,22,18,'#526759');oval(X-2,Y-3,18,16,'#748377');oval(X-5,Y-8,11,8,'#94a08b')}
+if(c=='橋'){for(let h=-16;h<16;h+=8)rect(X+h,Y-14,7,28,'#ae7757');for(let h of [-14,12])rect(X-16,Y+h,32,3,'#703f30')}
+if(c=='荷'){oval(X,Y,13,9,'#457b59');if(rand()<.4)flower(X,Y-4)}
+if(c=='家'){rect(X-22,Y-12,44,28,'#fff0c9');rect(X-5,Y-5,10,21,'#824f37');tri(X,Y-10,32,21,'#753c35');tri(X,Y-16,25,18,'#a95542')}
+if(l.plants[k]){let g=l.plants[k][0];rect(X-1,Y-5,3,16,'#346040');oval(X-5,Y,6,3,'#427845');if(g>=2)oval(X+5,Y-3,7,4,'#295a39');if(g==3)flower(X,Y-8)}
+if(l.drops[k])flower(X,Y)
+if(l.ink[k])rect(X+7,Y+4,7,10,'#fff5cd')
+}
+if(a[1]=='夜')rect(0,0,1024,1024,'#10214788')
+if(a[2]!='光')for(let h=0;h<600;h++)oval(rand()*1024,rand()*1024,1.3,a[2]=='雨'?6:1.6,'#ffffff60')
+if($('trail').checked){ctx.strokeStyle='#fffbda';ctx.lineWidth=4;ctx.setLineDash([6,6]);ctx.beginPath();for(let t of [...l.track,p])ctx.lineTo(t%32*32+16,(t>>5)*32+16);ctx.stroke();ctx.setLineDash([])}
+if($('vision').checked)for(let i=0;i<1024;i++)if(Math.abs(i%32-x)>2||Math.abs((i>>5)-y)>2)rect(i%32*32,(i>>5)*32,32,32,'#112e2bfa')
+let X=x*32+16,Y=y*32+16
+if(a[5]=='螢')for(let i=0;i<9;i++)oval(X+rand()*140-70,Y+rand()*140-70,3,3,'#fffa8a')
+if(focus)oval(X,Y,56,56,'#fff8be99')
+oval(X,Y,23,23,'#fff8ed');oval(X,Y,20,20,'#b64461');tri(X,Y+14,12,22,'#ffb2b9');oval(X,Y-8,10,10,'#312733');oval(X,Y-5,7,6,'#ffddbd');flower(X+9,Y-13)
+}
+$('trail').onchange=$('vision').onchange=draw;$('find').onclick=()=>{focus=!focus;draw()};draw()
+new ResizeObserver(()=>parent.postMessage({atlasHeight:document.body.offsetHeight+80},"*")).observe(document.body)</script>
