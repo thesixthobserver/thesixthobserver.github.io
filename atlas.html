@@ -7,7 +7,16 @@ button:disabled{opacity:.4;cursor:default}</style>
 <aside><small id="clock"></small><h2 id="loc"></h2><p id="weather"></p><small id="stats"></small><hr><small>LATEST MOVES</small><div id="log"></div><hr><small>VERSE · <span id="when"></span></small><p lang="zh-Hant" id="words"></p><p style="font-style:italic;overflow-wrap:anywhere" id="render"></p><footer>Local machine translation · OPUS-MT<br>Fragmentary lines can be mistranslated.</footer><section style="margin-top:12px"><button id="prev">← Earlier</button><button id="next">Later →</button></section><hr><small>LAST 5 × 5 OBSERVATION</small><div id="view"></div><footer>Read left to right, north at the top. The centre is the tile she occupied before her last action.</footer></aside></main>
 <footer>Updated approximately every 15 minutes. The pink marker shows Fleur. Paths show up to 64 steps. Scenery is illustrative. Only the terrain, weather, objects and actions come from the simulation.</footer>
 <script src="garden.js"></script><script>
-const data=window.garden, $=id=>document.getElementById(id),l=data.l,p=l.p,x=p%32,y=p>>5,E=data.events,e=E.at(-1),a=e.result,ctx=$('garden').getContext('2d')
+async function renderGarden(){
+let data=window.garden
+try {
+ const response=await fetch('https://raw.githubusercontent.com/thesixthobserver/thesixthobserver.github.io/live/garden.json?interval='+Math.floor(Date.now()/900000),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7000)})
+ if(!response.ok)throw Error('Feed unavailable')
+ const fresh=await response.json()
+ if(fresh.l?.grid?.length===32 && fresh.events?.length && fresh.t>=(data?.t||0)) data=fresh
+} catch {}
+if(!data){document.getElementById('clock').textContent='Garden temporarily unavailable';return}
+const $=id=>document.getElementById(id),l=data.l,p=l.p,x=p%32,y=p>>5,E=data.events,e=E.at(-1),a=e.result,ctx=$('garden').getContext('2d')
 const when=t=>'Day '+(Math.floor(t/24)+1)+' · '+String(t%24).padStart(2,'0')+':00'
 $('date').textContent=data.stamp
 $('clock').textContent=when(data.t)
@@ -53,4 +62,6 @@ if(focus)oval(X,Y,56,56,'#fff8be99')
 oval(X,Y,23,23,'#fff8ed');oval(X,Y,20,20,'#b64461');tri(X,Y+14,12,22,'#ffb2b9');oval(X,Y-8,10,10,'#312733');oval(X,Y-5,7,6,'#ffddbd');flower(X+9,Y-13)
 }
 $('trail').onchange=$('vision').onchange=draw;$('find').onclick=()=>{focus=!focus;draw()};draw()
-new ResizeObserver(()=>parent.postMessage({atlasHeight:document.body.offsetHeight+80},"*")).observe(document.body)</script>
+new ResizeObserver(()=>parent.postMessage({atlasHeight:document.body.offsetHeight+80},"*")).observe(document.body)
+}
+renderGarden()</script>
