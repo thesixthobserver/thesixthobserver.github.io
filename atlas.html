@@ -21,8 +21,8 @@ const when=t=>'Day '+(Math.floor(t/24)+1)+' · '+String(t%24).padStart(2,'0')+':
 $('date').textContent=data.stamp
 if(l.cycle){
  $('trial').hidden=false
- $('trial').textContent='Cycle '+l.cycle+' of 6 · '+(l.hour<24?'Rain easing':l.hour<96?'Drought':'Recovery')+' · Day '+(1+Math.floor(l.hour/24))+' of 5'
-}else if(data.t>=2292){
+ $('trial').textContent='Cycle '+l.cycle+' of 3 · '+(l.hour<24?'Rain easing':l.hour<96?'Drought':'Recovery')+' · Day '+(1+Math.floor(l.hour/24))+' of 5'
+}else if(data.t>=1932){
  $('trial').hidden=false
  $('trial').textContent='Drought study complete · Natural weather'
 }
