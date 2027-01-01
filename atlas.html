@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fleur · Garden replay</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fleur · Garden theatre</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:clamp(10px,2vw,26px);max-width:1220px;background:#f6f2e7;color:#233f37;font:16px/1.45 Georgia,serif}
 header,section,.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -26,13 +26,19 @@ aside{min-width:0}summary{cursor:pointer}#trial{color:#93482e}.controls{margin:1
 .bar button{background:#1b2449;color:#fff4d5;box-shadow:inset 0 0 0 1px #c5b789;border-radius:4px;font:bold 13px monospace}
 .bar button:hover{background:#4b5988}input[type=range]{accent-color:#ffd06a}
 header b{color:#4b4163}header b:before{content:'◆';margin-right:9px;color:#b66532}
+
+canvas{image-rendering:auto;aspect-ratio:3/2}
+.player{border:2px solid #342620;border-radius:4px;box-shadow:0 0 0 1px #b39761,0 9px 22px #291b182a}
+.bar{background:linear-gradient(#292934,#141521);border-color:#c3a564;box-shadow:none}
+.bar button{background:#24232b;border-radius:2px;box-shadow:inset 0 0 0 1px #b09a68;color:#ffe9ba}
+header b{letter-spacing:2px;color:#724338}
 </style>
-<header><b>花兒 &nbsp; / &nbsp; Garden replay</b><small id="date">Loading observations…</small></header>
+<header><b>花兒 &nbsp; / &nbsp; Garden theatre</b><small id="date">Loading observations…</small></header>
 <main><div class="scene">
 <div class="player"><canvas width="320" height="240" id="garden" role="img" aria-label="Animated replay of Fleur’s recorded steps"></canvas>
 <div class="bar"><button id="play">Pause</button><input id="seek" aria-label="Recorded action" type="range" min="0" value="0" max="23"><span id="count"></span><button id="speed" aria-label="Playback speed">1×</button></div></div>
 <section class="controls"><button id="find">Full map</button><label><input id="trail" type="checkbox"> Path</label><label><input id="vision" type="checkbox"> Her view</label><button id="now">Latest</button></section>
-<footer>Looping replay · Each step is one recorded garden hour. The route and weather follow the log. Plants, objects and yellow grass show the latest snapshot. Gestures are illustrative.</footer>
+<footer>Looping replay · Each step is one recorded garden hour. The route and weather follow the log. Plants, objects and yellow grass show the latest snapshot. The scenery, lighting and parasol are illustrative. Full map faces north.</footer>
 <hr><small>JUMP TO A RECENT ACTION</small><div id="log"></div></div>
 <aside><div class="current"><small id="clock"></small><h2 id="act"></h2><p id="loc"></p><p id="weather"></p></div>
 <div class="notes"><hr><small>Latest snapshot</small><p id="trial" hidden></p><p id="stats"></p><hr>
@@ -102,7 +108,7 @@ function crag(x,y){
  }
  for(let q=0;q<7;q++){let i=X+rnd(r)-r/2,j=Y-r+rnd(5);box(i,j,5,3,'#416345');box(i,j,4,1,'#9bba58')}
  }}
-function landscape(s){
+let flat=false;function landscape(s){
  season=s;seed=205;g=world.getContext('2d')
  const snow=s=='冬',fall=s=='秋'
  const meadow=snow?['#a8c6ce','#cfdddd','#ecede0','#fffde8']:fall?['#9b7b46','#bb954c','#d6ae5b','#f4c769']:['#498550','#639d50','#84b650','#a1c75b']
@@ -141,6 +147,7 @@ function landscape(s){
  }
  for(let k=0;k<1024;k++){
  let i=k%32,j=k>>5,X=i*32+16,Y=j*32+16,c=tile(i,j)
+ if(flat)continue
  if(c=='山'){
  crag(X,Y)
  if(!rnd(3)){let xx=X+rnd(16)-8,yy=Y+rnd(10)-4
@@ -257,6 +264,268 @@ function fleur(X,Y,act,t,move){
  g.restore()
 }
 
+const spriteCache=new Map()
+function off(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function gradient(c,y,h,colors){
+ const z=c.createLinearGradient(0,y,0,y+h)
+ colors.forEach((v,i)=>z.addColorStop(i/(colors.length-1),v));return z
+}
+function haze(c,x,y,r,color){let z=c.createRadialGradient(x,y,0,x,y,r);z.addColorStop(0,color);z.addColorStop(1,color.slice(0,7)+'00');c.fillStyle=z;c.fillRect(x-r,y-r,2*r,2*r)}
+function poly(c,p,col){c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fillStyle=col;c.fill()}
+function nature(c,k,s){
+ let id=c+(k%7)+s
+ if(spriteCache.has(id))return spriteCache.get(id)
+ let image=off(126,154),prev=g;g=image.getContext('2d');seed=k%7*771+321
+ if(c=='樹'){
+ const blossom=s=='春'||(s!='冬'&&k%7%3==0)
+ const colors=blossom?['#442946','#763553','#a34362','#da6273','#fc9190','#ffcec0']:s=='秋'?['#432336','#752e33','#9d4533','#cd6429','#ed9735','#ffdc67']:['#102533','#143837','#175146','#2f7450','#619440',s=='冬'?'#d3e2ce':'#a2bb59']
+ for(let j=0;j<90;j++){
+ let u=Math.floor(62+Math.sin(j*.075)*3),r=4+Math.floor(j/23)+Math.floor(Math.max(0,j-73)*.63)
+ box(u-r,54+j,r*2,1,'#2c2332');box(u-r+1,54+j,r,1,'#674038');box(u-r+2,54+j,2,1,'#91604a')
+ }
+ for(let q of [-1,1])for(let u=0;u<38;u++){box(60+u*q,106-u,6,6,'#382531');box(61+u*q,106-u,2,4,'#805241')}
+ for(let [x,y,r] of [[61,82,32],[32,71,26],[88,70,30],[48,55,34],[82,45,29],[62,29,25]]){
+ blob(x,y,r,Math.floor(r*.72),colors[0])
+ for(let q=0;q<100;q++){
+ let a=rnd(360)*.01745,d=rnd(r),X=x+Math.sin(a)*d,Y=y+Math.cos(a)*d*.75-4
+ let j=Math.min(4,Math.max(1,Math.floor(2.8-(Y-y)/r*2-(X-x)/r+rnd(2)*.5)))
+ blob(X,Y,4+rnd(6),3+rnd(4),colors[j-1]);blob(X-1,Y-3,4+rnd(4),3,colors[j])
+ for(let m=0;m<6;m++)box(X-7+rnd(11),Y-rnd(9),1+rnd(4),1+rnd(3),colors[j+1])
+ }}
+ for(let q=0;q<85;q++)box(9+rnd(105),62+rnd(50),2,2,colors[3])
+ }else if(c=='山'){
+ for(let j=0;j<5;j++){
+ let x=20+j*20,y=52+rnd(44),w=14+rnd(8)
+ for(let t=0;t<144-y;t++){
+ let a=x-w+Math.floor(3*Math.cos(.09*t+j)),n=Math.min(w*2,8+2*t)
+ box(a,y+t,n,1,'#313047');box(a,y+t,Math.floor(.7*n),1,'#4c4658');box(a,y+t,Math.floor(.4*n),1,'#74626b')
+ if(t<6)box(a,y+t,n,1,t<2?'#b4a07e':'#888066')
+ if(!rnd(5))box(a+rnd(n),y+t,3,7,'#211d353d')
+ }
+ for(let n=0;n<40;n++)box(x-w+rnd(2*w),y+rnd(10)-4,2+rnd(4),2+rnd(5),['#324843','#54643c','#958841'][rnd(3)])
+ }
+ }else{
+ box(23,87,80,57,'#502c29');box(26,91,74,46,'#ffcb94')
+ for(let x=28;x<100;x+=12){box(x,89,4,50,'#723833');box(x+4,99,8,21,'#ff9348');box(x+6,99,1,21,'#973f32')}
+ box(54,99,18,44,'#391d2e')
+ for(let j=0;j<38;j++){let d=Math.floor(17+j*.94);box(63-d,j+53,d*2,3,j%4==0?'#725268':'#392f4b')}
+ for(let x of [18,99]){box(x,88,8,16,'#c13431');box(x,92,8,7,'#ffb742')}
+ }
+ g=prev;spriteCache.set(id,image);return image
+}
+function avatar(action,t,walking,dir){
+ const book=/dictionary|notebook|write/.test(action),bend=/plant|pick|water|place/.test(action)
+ let gait=walking?Math.sin(t*11):0,up=walking?Math.round(Math.abs(gait)*2):Math.round(Math.sin(t*2.7)*.7)
+ let coat='#b83139',dark='#241b32',silk='#ffefc8',shade='#d18c6f',gold='#ffc363',hair='#241c32'
+ g.save();if(dir<0)g.scale(-1,1)
+ for(let f of [-1,1]){
+ let j=Math.round(4*f+gait*3*f),dy=walking?Math.floor(Math.min(0,gait*f*5)):0
+ box(j-2,-15+dy,5,14,dark);box(j-1,-14+dy,3,6,'#f1a57c');box(j-2,-7+dy,5,3,'#713138');box(j-2,-5+dy,5,1,gold);box(j-1,-3+dy,7,3,dark)
+ }
+ g.translate(0,-up+(bend?Math.round(3+3*Math.sin(t*5)):0))
+ // Lacquered paper canopy, angled over the far shoulder
+ g.save();g.translate(-6,-47);g.rotate(-.27+Math.sin(t*2.5)*.032)
+ for(let j=-13;j<=9;j++){
+ let r=Math.round(29*Math.sqrt(1-((j+2)/12)**2))
+ box(-r,j,r*2,1,j<0?'#631933':'#52142a')
+ if(j<5)box(-r+1,j,r*2-2,1,j<-10?'#ff8b57':j<-5?'#fa5539':j<2?'#d42a30':'#a62235')
+ }
+ for(let x=-28;x<=28;x+=7)for(let y=0;y<16;y++)box(Math.round(x*y/15),y-12,1,1,x%14?'#f68a4b':'#9c242e')
+ for(let x=-26;x<=26;x++)box(x,Math.round(4-.005*x*x),1,1,'#ffd57c')
+ box(-2,-15,4,3,'#772137');box(-1,-16,2,2,gold)
+ box(-27,1,1,11,gold);box(-28,11,3,6,'#d72f33');box(-28,10,3,2,'#ffcd57')
+ for(let j=0;j<26;j++)box(0,j,2,1,'#71322d')
+ g.restore()
+ // Long tied hair and two narrow floating ribbons
+ for(let j=0;j<34;j++){
+ let x=-11-Math.floor(j*.28+Math.sin(j*.24+t*4)*2),w=7-Math.floor(j/6)
+ box(x,-42+j,w,1,hair);box(x+1,-42+j,1,1,'#573248')
+ box(x-3,-42+j,2,1,j%13?'#d33937':gold)
+ }
+ for(let j=0;j<22;j++){let y=-21+Math.floor(j*.48+Math.sin(t*4-j*.4)*2);box(-6-j,y,2,3,'#8e1732');box(-6-j,y,2,1,'#ff6149')}
+ for(let j=0;j<19;j++){
+ let w=6+Math.floor(j*.49),x=Math.round(-Math.sin(t*4)*j/13)
+ box(x-w,-25+j,2*w,1,dark);box(x-w+1,-25+j,2*w-2,1,j>16?gold:coat)
+ box(x-w+3,-25+j,3,1,'#ed4b3b');box(x+2,-25+j,4,1,'#81243b')
+ if(j<17)box(x-2,-25+j,Math.floor(2+j*.25),1,j<15?silk:'#df9a5d')
+ }
+ blob(0,-29,7,9,dark);box(-6,-35,13,12,silk)
+ for(let j=0;j<9;j++){box(-6+j,-35+j,2,1,'#14928c');box(5-j,-35+j,2,1,'#26666a')}
+ for(let f of [-1,1]){
+ let xx=f*8
+ for(let j=0;j<15;j++){
+ let w=2+Math.floor(j/4);box(xx-w,-33+j,2*w+1,1,dark);box(xx-w+1,-33+j,2*w-1,1,j>=13?'#d74738':j>=11?gold:f<0?silk:'#e1ac88')
+ }
+ }
+ box(-7,-26,15,5,'#164458');box(-7,-25,15,2,'#31afa1');box(0,-26,4,5,gold)
+ // Head, fringe and plum hairpin
+ g.save();g.translate(0,book?2:0)
+ blob(-1,-42,11,11,dark);blob(-6,-51,6,5,hair);blob(-7,-52,3,2,'#583046')
+ blob(2,-40,8,8,shade);blob(3,-40,7,7,'#ffdeb0')
+ for(let j=-10;j<=9;j++){
+ let n=Math.round(3+Math.sqrt(100-j*j)*.6),tip=j<-4?5:j==-2?3:j<2?1:j==6?2:0
+ box(j,-44-n,n?1:0,n+tip,hair)
+ if(j<5)box(j,-47-Math.round(Math.cos(j*.4)),1,2,'#57344a')
+ }
+ box(-7,-43,3,10,hair);box(-6,-33,1,4,gold)
+ if(action=='north'&&facing==1||action=='south'&&facing==-1){blob(-1,-41,10,9,hair);box(-8,-43,13,2,'#553249')}
+ else{
+ for(let x of [1,7]){
+ box(x,-41,2,book||Math.sin(t*2.2)>.98?1:4,dark)
+ if(!book&&Math.sin(t*2.2)<=.98)box(x,-40,1,1,'#ffedcb')
+ box(x-1,-37,2,1,'#fa9b77')
+ }
+ box(4,-36,2,1,'#b4564a')
+ }
+ petal(-8,-46);box(-9,-42,1,6,'#ffd77c');box(-10,-36,3,3,'#75e4c9')
+ g.restore()
+ if(book){box(-6,-29,18,10,'#552635')
+ for(let x of [-5,4]){box(x,-30,8,9,gold);box(x,-30,8,7,silk);for(let n=1;n<7;n+=2)box(x+1,-30+n,5,1,'#af7952')}
+ if(action.includes('write'))for(let i=0;i<8;i++)box(7+i,-26-i+Math.round(Math.sin(t*9)),1,2,dark)
+ }
+ if(action=='sing'){box(16,-47,1,8,silk);box(16,-47,4,2,silk);box(13,-40,4,3,silk)}
+ if(action.includes('water'))for(let n=0;n<6;n++)box(14+n,-24+Math.floor((n*4+t*22)%19),2,3,'#a4efff')
+ if(action=='pick'||action=='place')petal(12,-25)
+ if(action=='plant')tuft(12,-11,'#28463d','#dcf778')
+ g.restore()
+}
+
+const facing=l.track.slice(-24).reduce((a,b)=>a+(b>>5),0)/24<10?-1:1
+const spriteLayer=off(96,84)
+let groundMap,groundSeason
+function cinema(){
+ const r=E[idx],a=r.result,from=route[idx],to=route[idx+1],f=Math.min(1,frac*1.35),u=f*f*(3-2*f)
+ if(!flat||season!=a[0]){flat=true;landscape(a[0])}
+ if(groundSeason!=season){groundMap=world;groundSeason=season}
+ const X=(from%32)*(1-u)+(to%32)*u+.5,Y=(from>>5)*(1-u)+(to>>5)*u+.5
+ const night=a[1]=='夜',rain=a[2]=='雨',cold=a[2]=='雪'
+ g=ctx;g.imageSmoothingEnabled=false
+ const W=768,H=512,horizon=99,base=330,focus=base-horizon
+ const project=(x,y)=>{let q=1/(1-(y-Y)*facing*.162);return [384+(x-X)*facing*103*q,horizon+focus*q,q]}
+ box(0,0,W,H,gradient(g,0,350,night?['#080e28','#334375','#996575','#183638']:rain?['#374564','#88adb6','#b1c9bf']:['#617f9d','#fda075','#ffdc9e','#86966a']))
+ if(night)for(let i=0;i<80;i++)box((i*97)%768,(i*i*151)%122,2,2,'#fffada99')
+ const sx=565-X*3,sy=67
+ haze(g,sx,sy,140,night?'#96bdff90':'#fff2bfc9');blob(sx,sy,night?21:30,night?21:30,night?'#fffbd9':'#fff7ca')
+ for(let j=0;j<3;j++){
+ let col=(night?['#2d3762','#212948','#141c36']:['#ad7780','#805b6d','#4c475b'])[j]
+ for(let x=0;x<W;x+=3){
+ let n=x+X*facing*(2+j*4)+j*91
+ let y=Math.round(109+j*33+Math.sin(n*.014)*28+Math.sin(n*.033)*12+Math.sin(n*.07)*6+Math.sin(n*.16)*3)
+ box(x,y,3,368,col)
+ if(j>0&&x%9===0){let h=7+(x*91%22);poly(g,[x-6,y+6,x,y-h,x+6,y+6],col)}
+ }}
+ // Perspective projection of the simulation floor, one row at a time.
+ g.save()
+ if(facing<0){g.translate(768,0);g.scale(-1,1)}
+ for(let y=horizon+18;y<H;y++){
+ let q=(y-horizon)/focus,wy=Y+(1-1/q)/.162*facing
+ if(wy<0||wy>=32)continue
+ let span=768*32/(103*q)
+ g.drawImage(groundMap,X*32-span/2,Math.min(1023,Math.floor(wy*32)),span,1,0,y,768,1)
+ }
+ g.restore()
+ box(0,105,768,92,gradient(g,105,92,night?['#33406700','#3f507bbb','#475e9900']:['#efa58300','#ffca94d9','#ffda9900']))
+ let items=[]
+ for(let j=0;j<32;j++){
+ let depth=(j+.5-Y)*facing
+ if(depth>3.64||depth< -12)continue
+ for(let i=0;i<32;i++){
+ let [x,y,q]=project(i+.5,j+.5)
+ if(x< -180*q||x>W+180*q)continue
+ let k=j*32+i,c=tile(i,j),z=Math.round(60*q)
+ if(water(c)&&c!='橋'){
+ for(let h=0;h<5;h++){
+ let u=x+((k*17+h*71)%85-42)*q,v=y+((k*11+h*13)%26-13)*q*q
+ let amp=Math.cos(tm*1.8+h+k)
+ if(amp>0){box(u+amp*4,v,Math.ceil(q*14*amp),2,'#fffae8a8');if(h==1)haze(g,u,v,13*q,'#ffffcd77')}
+ }
+ }
+ if('樹山家'.includes(c)){
+ blob(x-17*q,y+4*q,z,Math.round(11*q),'#10163550')
+ items.push({x,y,q,c,k})
+ }
+ if(c=='草'||c=='地'){
+ for(let n=0;n<6;n++){
+ let b=(k*7+n*23)%83-41,U=x+b*q,V=y+((k*41+n*11)%32-16)*q*q
+ let height=q*(4+(k+n)%7)
+ for(let m=-1;m<=1;m++)poly(g,[U-2,V,U+m*5*q+Math.sin(tm*2+k)*q,V-height+Math.abs(m)*3,U+2,V],m?'#36543299':'#ffe77d9c')
+ }
+ }
+ if(l.plants[k]||l.drops[k])items.push({x,y,q,c:'bloom',k})
+ }}
+ if($('trail').checked){
+ g.strokeStyle='#ffead8';g.lineWidth=3;g.setLineDash([4,8]);g.beginPath()
+ for(let n of route.slice(0,idx+1)){
+ if(((n>>5)+.5-Y)*facing>3){g.moveTo(384,330);continue}
+ let [x,y]=project(n%32+.5,(n>>5)+.5);g.lineTo(x,y)}
+ g.lineTo(384,330);g.stroke();g.setLineDash([])
+ }
+ items.push({x:384,y:330,q:1,c:'F'})
+ items.sort((a,b)=>a.y-b.y)
+ function light(){
+ box(0,0,W,H,gradient(g,0,420,night?['#0a0c2400','#20255744','#0b1c59ab','#091744bd']:rain?['#32365922','#31396255']:['#ffb34a00','#ffe4a311','#c9863222']))
+ box(0,114,W,170,gradient(g,114,170,night?['#afa2fb00','#a999df55','#707bad00']:['#ffdc9b00','#ffcf90a0','#fff2bc00']))
+ if(!rain){
+ g.save();g.globalCompositeOperation='screen'
+ for(let i=0;i<6;i++)poly(g,[sx-25+i*15,sy,sx-17+i*15,sy,340+i*100,H,214+i*95,H],night?'#8497ff0c':'#fff4aa15')
+ haze(g,sx,sy,244,night?'#5c85f844':'#ffb25282')
+ haze(g,384,294,141,night?'#ffae5355':'#ffd4744d')
+ g.restore()
+ }
+ }
+ for(let {x,y,q,k,c} of items){
+ if(c=='F'){
+ light()
+ blob(x-10,y+6,44,10,'#19132b66');blob(x,y,24,7,'#130f28a1')
+ g=spriteLayer.getContext('2d');g.clearRect(0,0,96,84);g.save();g.translate(48,78)
+ avatar(r.action,tm,from!==to&&f<1,(r.action=='west'?-1:1)*facing)
+ g.restore();g=ctx;g.drawImage(spriteLayer,x-120,y-195,240,210);continue
+ }
+ if(c=='bloom'){
+ g.save();g.translate(x,y);g.scale(q*2,q*2)
+ if(l.plants[k]){box(-1,-14,2,14,'#2d5535');blob(-3,-8,4,2,'#386437');blob(3,-5,4,2,'#749742')}
+ if(l.drops[k]||l.plants[k]?.[0]==3)petal(0,l.plants[k]?-14:-1)
+ g.restore();continue
+ }
+ let pic=nature(c,k,season),size=q*(c=='樹'?1.42:c=='山'?.91:1.15)*(1+(k%5)*.045)
+ let height=154*size,width=126*size
+ g.save()
+ if(y>330&&Math.abs(x-384)<width*.52&&y-height<340)g.globalAlpha=.25
+ if(y>330&&night)g.globalAlpha*=.71
+ if(y>410||q<.56){
+  if(!pic.soft){
+   pic.soft=off(126,154)
+   const soft=pic.soft.getContext('2d')
+   soft.filter='blur(2px)';soft.drawImage(pic,0,0)
+  }
+  pic=pic.soft
+ }
+ g.drawImage(pic,Math.round(x-width/2),Math.round(y-144*size),Math.round(width),Math.round(height));g.restore()
+ }
+ // Defocused near field, motes and atmospheric edges.
+ g.save();g.filter='blur(3px)';g.beginPath()
+ for(let i=0;i<35;i++){
+ let x=i*149%805-20,y=510-i*31%49
+ let h=13+i*17%37
+ g.fillStyle=night?'#070e23aa':'#152b28a0'
+ g.moveTo(x-12,520);g.lineTo(x+Math.sin(i+tm*.8)*33,y-h);g.lineTo(x+10,520);g.closePath()
+ }
+ g.fill();g.restore()
+ if(a[5]=='螢'||(!rain&&!cold&&!night))for(let i=0;i<46;i++){
+ let x=(i*179+tm*6)%798-15+Math.sin(i+tm*.7)*16,y=120+i*89%381+Math.sin(tm*.7+7*i)*17
+ let rad=night?13:7
+ if(Math.sin(i+tm*1.4)>.16){haze(g,x,y,rad,night?'#ffe956b8':'#ffed9975');box(x,y,2,2,'#fff6b8')}
+ }
+ if(rain||cold)for(let i=0;i<275;i++){
+ let x=(i*137+768-tm*(rain?74:13)%768)%768,y=(i*61+tm*(rain?332:35))%530
+ box(x,y,rain?1:3,rain?10:3,'#ecfbff6b')
+ }
+ let vignette=g.createRadialGradient(384,244,113,384,244,461)
+ vignette.addColorStop(0,'#090a2200');vignette.addColorStop(.7,'#120b291c');vignette.addColorStop(1,'#05061ebf')
+ box(0,0,W,H,vignette)
+}
+
+
 const delta={north:-32,south:32,east:1,west:-1}
 let route=[...l.track.slice(-E.length),p]
 if(route.length!==E.length+1||E.some((r,i)=>route[i+1]-route[i]!=(delta[r.action]||0))){
@@ -285,6 +554,13 @@ function update(){
  if(n>=0){at=n;display()}
 }
 function draw(){
+ const cinematic=!full&&!$('vision').checked
+ if(canvas.width!==(cinematic?768:320)){
+ canvas.width=cinematic?768:320;canvas.height=cinematic?512:240
+ canvas.style.aspectRatio=cinematic?'3/2':'4/3'
+ }
+ if(cinematic)return cinema()
+ if(flat){flat=false;season=''}
  const r=E[idx],a=r.result,from=route[idx],to=route[idx+1],f=Math.min(1,frac*1.35),u=f*f*(3-2*f)
  if(season!=a[0])landscape(a[0])
  const X=16+32*((from%32)*(1-u)+(to%32)*u),Y=16+32*((from>>5)*(1-u)+(to>>5)*u)
