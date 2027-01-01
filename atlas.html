@@ -4,7 +4,7 @@
 button:disabled{opacity:.4;cursor:default}</style>
 <header><h1>花兒 &nbsp; Fleur’s garden</h1><small id="date"></small></header>
 <main><div><canvas width="1024" height="1024" id="garden"></canvas><section style="margin-top:12px"><label><input id="trail" type="checkbox" checked> Recent path</label><label><input id="vision" type="checkbox"> Only her view</label><button id="find">Locate Fleur</button></section></div>
-<aside><small id="clock"></small><h2 id="loc"></h2><p id="weather"></p><small id="stats"></small><hr><small>LATEST MOVES</small><div id="log"></div><hr><small>VERSE · <span id="when"></span></small><p lang="zh-Hant" id="words"></p><p style="font-style:italic;overflow-wrap:anywhere" id="render"></p><footer>Local machine translation · OPUS-MT<br>Fragmentary lines can be mistranslated.</footer><section style="margin-top:12px"><button id="prev">← Earlier</button><button id="next">Later →</button></section><hr><small>LAST 5 × 5 OBSERVATION</small><div id="view"></div><footer>Read left to right, north at the top. The centre is the tile she occupied before her last action.</footer></aside></main>
+<aside><small id="clock"></small><h2 id="loc"></h2><p id="weather"></p><p id="trial" hidden style="color:#823d26;font-style:italic"></p><small id="stats"></small><hr><small>LATEST MOVES</small><div id="log"></div><hr><small>VERSE · <span id="when"></span></small><p lang="zh-Hant" id="words"></p><p style="font-style:italic;overflow-wrap:anywhere" id="render"></p><footer>Local machine translation · OPUS-MT<br>Fragmentary lines can be mistranslated.</footer><section style="margin-top:12px"><button id="prev">← Earlier</button><button id="next">Later →</button></section><hr><small>LAST 5 × 5 OBSERVATION</small><div id="view"></div><footer>Read left to right, north at the top. The centre is the tile she occupied before her last action.</footer></aside></main>
 <footer>Updated approximately every 15 minutes. The pink marker shows Fleur. Paths show up to 64 steps. Scenery is illustrative. Only the terrain, weather, objects and actions come from the simulation.</footer>
 <script src="garden.js"></script><script>
 async function renderGarden(){
@@ -19,6 +19,13 @@ if(!data){document.getElementById('clock').textContent='Garden temporarily unava
 const $=id=>document.getElementById(id),l=data.l,p=l.p,x=p%32,y=p>>5,E=data.events,e=E.at(-1),a=e.result,ctx=$('garden').getContext('2d')
 const when=t=>'Day '+(Math.floor(t/24)+1)+' · '+String(t%24).padStart(2,'0')+':00'
 $('date').textContent=data.stamp
+if(l.cycle){
+ $('trial').hidden=false
+ $('trial').textContent='Cycle '+l.cycle+' of 6 · '+(l.hour<24?'Rain easing':l.hour<96?'Drought':'Recovery')+' · Day '+(1+Math.floor(l.hour/24))+' of 5'
+}else if(data.t>=2292){
+ $('trial').hidden=false
+ $('trial').textContent='Drought study complete · Natural weather'
+}
 $('clock').textContent=when(data.t)
 let place={家:'Cottage',水:'Lake',荷:'Lotus pond',地:'Path',草:'Grassland',橋:'Bridge'}
 $('loc').textContent=place[a[3]]+'  ·  '+x+', '+y
@@ -38,7 +45,7 @@ function draw(){
 seed=4
 for(let j=0;j<32;j++)for(let i=0;i<32;i++){
 let X=i*32,Y=j*32,c=l.grid[j][i],water='水荷橋'.includes(c)
-rect(X,Y,32,32,water?'#55999a':c=='地'?'#d9c696':a[0]=='冬'?'#d9e3dd':a[0]=='秋'?'#c2af70':'#9db67b')
+rect(X,Y,32,32,water?'#55999a':c=='草'&&l.cycle&&((j*32+i)*37+17)%101<Math.min(80,l.hour*2,(120-l.hour)*4)?'#e0ba62':c=='地'?'#d9c696':a[0]=='冬'?'#d9e3dd':a[0]=='秋'?'#c2af70':'#9db67b')
 for(let r=0;r<17;r++)oval(X+rand()*32,Y+rand()*32,water?rand()*10:rand()*6,water?.9:rand()*4,rand()<.5?'#ffface33':'#144d4520')
 }
 for(let j=0;j<32;j++)for(let i=0;i<32;i++){
