@@ -1,11 +1,38 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fleur · Garden atlas</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fleur · Garden replay</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:3vw;background:#f6f2e7;color:#233f37;font:16px/1.5 Georgia,serif}header,section{display:flex;align-items:baseline;justify-content:space-between;gap:14px}h1{font:normal clamp(30px,4vw,60px) Georgia;margin:0}small,label,button,footer{font:12px/1.5 system-ui;letter-spacing:1px}small{color:#587064}main{display:grid;grid-template-columns: minmax(0,1fr) 300px;gap:32px;margin:22px 0}canvas{width:100%;border-radius:8px;display:block}button{background:#234e44;color:white;padding:8px 14px;border:none;border-radius:20px;cursor:pointer}h2{font-weight:normal;font-size:30px;margin:0}hr{border:0;border-top:1px solid #ccc9b8;margin:18px 0}p{margin:8px 0}#log p{border-bottom:1px solid #dcdacb;padding:6px 0}#log small{float:right}footer{color:#577060;letter-spacing:.3px}aside{min-width:0}#words{white-space:pre-line;font-size:19px;color:#944738}#view{font:18px/1.3 serif;letter-spacing:5px;margin:8px 0} @media(max-width:800px){main{grid-template-columns:1fr}header{flex-wrap:wrap}}
-button:disabled{opacity:.4;cursor:default}</style>
-<header><h1>花兒 &nbsp; Fleur’s garden</h1><small id="date"></small></header>
-<main><div><canvas width="1024" height="1024" id="garden"></canvas><section style="margin-top:12px"><label><input id="trail" type="checkbox" checked> Recent path</label><label><input id="vision" type="checkbox"> Only her view</label><button id="find">Locate Fleur</button></section></div>
-<aside><small id="clock"></small><h2 id="loc"></h2><p id="weather"></p><p id="trial" hidden style="color:#823d26;font-style:italic"></p><small id="stats"></small><hr><small>LATEST MOVES</small><div id="log"></div><hr><small>VERSE · <span id="when"></span></small><p lang="zh-Hant" id="words"></p><p style="font-style:italic;overflow-wrap:anywhere" id="render"></p><footer>Local machine translation · OPUS-MT<br>Fragmentary lines can be mistranslated.</footer><section style="margin-top:12px"><button id="prev">← Earlier</button><button id="next">Later →</button></section><hr><small>LAST 5 × 5 OBSERVATION</small><div id="view"></div><footer>Read left to right, north at the top. The centre is the tile she occupied before her last action.</footer></aside></main>
-<footer>Updated approximately every 15 minutes. The pink marker shows Fleur. Paths show up to 64 steps. Scenery is illustrative. Only the terrain, weather, objects and actions come from the simulation.</footer>
+*{box-sizing:border-box}body{margin:auto;padding:clamp(10px,2vw,26px);max-width:1220px;background:#f6f2e7;color:#233f37;font:16px/1.45 Georgia,serif}
+header,section,.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small,label,button,footer,.bar{font:12px/1.5 system-ui;letter-spacing:.35px}
+small{color:#516c60}header b,aside>small{font:600 11px system-ui;letter-spacing:1.8px;text-transform:uppercase}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,25%,285px);gap:clamp(16px,3vw,36px);margin:16px 0}
+canvas{width:100%;display:block;image-rendering:pixelated;background:#17443f;aspect-ratio:4/3}
+.player{border-radius:11px;overflow:hidden;background:#183f37;color:#fff4db}
+button{color:#234e44;background:transparent;padding:7px 12px;border:1px solid #aeb8a6;border-radius:20px;cursor:pointer;font-weight:600}
+button:hover,button[aria-pressed=true]{background:#234e44;color:white}
+button:disabled{opacity:.42;cursor:default}
+.bar{padding:10px 12px;flex-wrap:nowrap}.bar button{background:#ffefd0;color:#173c36;border:0;min-width:40px;padding:7px 10px}
+input{accent-color:#b54c43;vertical-align:middle}input[type=range]{accent-color:#ffc396;min-width:30px;flex:1}
+h2{font:normal clamp(23px,2.4vw,32px)/1.15 Georgia;margin:8px 0;color:#953e36}p{margin:6px 0}hr{border:0;border-top:1px solid #d5cfba;margin:16px 0}
+#words{white-space:pre-line;font-size:19px;color:#944738;overflow-wrap:anywhere}#render{font-style:italic;overflow-wrap:anywhere}footer{color:#526a5c}
+#view{font:16px/1.4 serif;letter-spacing:4px;white-space:pre;margin-top:8px}
+#log{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}#log button{border:0;border-radius:5px;text-align:left;background:#eae6d7;font-weight:400;padding:7px}
+#log button:hover,#log button[aria-current=true]{background:#315c51;color:white}
+#log span{display:block;font:10px system-ui;opacity:.85}
+aside{min-width:0}summary{cursor:pointer}#trial{color:#93482e}.controls{margin:12px 0}
+@media(max-width:740px){main{grid-template-columns:100%;gap:8px}#log{grid-template-columns:repeat(2,1fr)}.bar{gap:5px;padding:8px}.bar button{padding:6px 8px}header{gap:4px}aside{display:contents}.scene{order:0}.current{order:-1}.notes{order:2}.current h2{font-size:23px;margin:5px 0}.current p{margin:2px 0;font-size:14px}.controls{gap:6px}.controls button{padding:6px 9px}}
+</style>
+<header><b>花兒 &nbsp; / &nbsp; Garden replay</b><small id="date">Loading observations…</small></header>
+<main><div class="scene">
+<div class="player"><canvas width="320" height="240" id="garden" role="img" aria-label="Animated replay of Fleur’s recorded steps"></canvas>
+<div class="bar"><button id="play">Pause</button><input id="seek" aria-label="Recorded action" type="range" min="0" value="0" max="23"><span id="count"></span><button id="speed" aria-label="Playback speed">1×</button></div></div>
+<section class="controls"><button id="find">Full map</button><label><input id="trail" type="checkbox"> Path</label><label><input id="vision" type="checkbox"> Her view</label><button id="now">Latest</button></section>
+<footer>Looping replay · Each step is one recorded garden hour. The route and weather follow the log. Plants, objects and yellow grass show the latest snapshot. Gestures are illustrative.</footer>
+<hr><small>JUMP TO A RECENT ACTION</small><div id="log"></div></div>
+<aside><div class="current"><small id="clock"></small><h2 id="act"></h2><p id="loc"></p><p id="weather"></p></div>
+<div class="notes"><hr><small>Latest snapshot</small><p id="trial" hidden></p><p id="stats"></p><hr>
+<small>VERSE · <span id="when"></span></small><p id="words" lang="zh-Hant"></p><p id="render"></p><footer>Local machine translation · OPUS-MT<br>Fragmentary lines can be mistranslated.</footer>
+<section style="margin-top:10px"><button id="prev">← Earlier</button><button id="next">Later →</button></section>
+<hr><details><summary>What Fleur saw before this action</summary><div id="view"></div><footer>North is up. The centre is her starting tile.</footer></details></div></aside></main>
 <script src="garden.js"></script><script>
 async function renderGarden(){
 let data=window.garden
@@ -26,49 +53,205 @@ if(l.cycle){
  $('trial').hidden=false
  $('trial').textContent='Drought study complete · Natural weather'
 }
-$('clock').textContent=when(data.t)
 let place={家:'Cottage',水:'Lake',荷:'Lotus pond',地:'Path',草:'Grassland',橋:'Bridge'}
-$('loc').textContent=place[a[3]]+'  ·  '+x+', '+y
-$('weather').textContent=({春:'Spring',夏:'Summer',秋:'Autumn',冬:'Winter'})[a[0]]+' · '+({雨:'Rain',雪:'Snow',光:'Clear'})[a[2]]+' · '+(a[1]=='夜'?'Night':'Day')+(a[5]=='螢'?' · Fireflies':'')
 $('stats').textContent=l.visited+' visited tiles · '+Object.keys(l.plants).length+' plants · '+l.water+'/2 water'+(l.hand?' · Carrying a flower':'')
-for(let r of E.slice(-6).reverse()){let q=document.createElement('p'),s=document.createElement('small');s.textContent=when(r.t);q.append(s,r.action);$('log').append(q)}
 const poems=data.poems||[];let at=poems.length-1
 function display(){const q=poems[at];$('words').textContent=q?.zh||'';$('render').textContent=q?.en||'No translation available';$('when').textContent=q?when(q.t):'';$('prev').disabled=at<=0;$('next').disabled=at>=poems.length-1}
 $('prev').onclick=()=>{at--;display()};$('next').onclick=()=>{at++;display()};display()
-$('view').innerText=e.sight.match(/.{5}/gu).join('\n')
-let seed=4,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),focus=false
-function oval(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill()}
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
-function tri(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-w,y);ctx.lineTo(x,y-h);ctx.lineTo(x+w,y);ctx.fill()}
-function flower(X,Y){for(let h=0;h<5;h++)oval(X+5*Math.sin(h*1.257),Y+5*Math.cos(h*1.257),4,4,'#ffe7df');oval(X,Y,3,3,'#ed916d')}
+const canvas=$('garden'),world=document.createElement('canvas');world.width=world.height=1024
+let g=world.getContext('2d'),seed=9,season=''
+const rnd=n=>Math.floor((seed=Math.imul(seed,1664525)+1013904223>>>0)*n/4294967296)
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function blob(x,y,w,h,c){for(let i=-h;i<=h;i++){let d=Math.round(w*Math.sqrt(1-i*i/(h+.5)**2));box(x-d,y+i,2*d+1,1,c)}}
+function petal(x,y){for(let [u,v] of [[-2,0],[2,0],[0,2],[0,-2]])box(x+u-1,y+v-1,3,3,'#fff2dc');box(x-1,y,3,2,'#ee795f');box(x,y,1,1,'#ffcb51')}
+const water=c=>'水荷橋'.includes(c||'_'),tile=(i,j)=>l.grid[j]?.[i]
+function landscape(s){
+ season=s;g=world.getContext('2d');seed=147
+ const fall=s=='秋',snow=s=='冬',grass=snow?'#deece2':fall?'#cfaf64':s=='春'?'#add370':'#93bf69'
+ for(let k=0;k<1024;k++){
+ let i=k%32,j=k>>5,X=i*32,Y=j*32,c=tile(i,j),wet=water(c),path=c=='地',dry=c=='草'&&l.cycle&&((k*37+17)%101<Math.min(80,l.hour*2,(120-l.hour)*4))
+ box(X,Y,32,32,wet?'#439ba1':path?'#e4c28b':dry?'#d7c66e':grass)
+ for(let n=0;n<26;n++){
+ let u=X+rnd(28),v=Y+rnd(29),col=rnd(2)?'#fff5af40':'#19443420'
+ box(u,v,1+rnd(5),1+rnd(2),col)
+ if(!wet&&!path&&n%4==0){box(u+1,v,1,3,'#47733379');box(u+3,v+1,1,2,'#47733379');box(u+2,v+2,1,1,'#fcf79d')}
+ }
+ }
+ for(let k=0;k<1024;k++){
+ let i=k%32,j=k>>5,X=i*32+16,Y=j*32+16,c=tile(i,j)
+ if(water(c)){
+ for(let [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]])if(!water(tile(i+dx,j+dy))){
+ for(let b=-16;b<16;b+=4){
+ let d=rnd(3)
+ for(let h=0;h<6;h++)box(X+(dx?dx*(15-d-h):b),Y+(dy?dy*(15-d-h):b),dx?1:4,dy?1:4,[grass,'#68864a','#785f42','#296f74','#72c9be','#b1e4ce'][h])
+ }}
+ if(c=='荷'){for(let n=0;n<3;n++){let u=X+rnd(19)-9,v=Y+rnd(19)-9;blob(u,v+1,6,4,'#236760');blob(u,v,6,4,'#78b76c');box(u,v,6,1,'#459686');if(!rnd(4))petal(u,v-3)}}
+ if(c=='橋'){let horizontal=tile(i+1,j)=='橋'||tile(i-1,j)=='橋';g.save();g.translate(X,Y);if(!horizontal)g.rotate(Math.PI/2);box(-16,-11,32,25,'#734832');for(let b=-16;b<16;b+=5){box(b,-11,4,22,'#cd8953');box(b,-11,1,19,'#efba77')}for(let h of [-12,9]){box(-16,h,32,3,'#633b34');box(-16,h,32,1,'#f2b46d');box(-13,h-4,4,6,'#974d33')}g.restore()}
+ }
+ if(c=='山'){
+ let r=11+rnd(6)
+ blob(X,Y+5,17,11,'#28463d66')
+ for(let [u,v,w] of [[0,0,r],[-10,7,6],[9,9,5]]){
+ blob(X+u,Y+v,w,w,'#465b59');blob(X+u-1,Y+v-2,w-1,w-2,'#70817a');blob(X+u-3,Y+v-4,w-3,w-4,'#99aa93');box(X+u-w+3,Y+v-w+3,w,2,snow?'#fff':'#c3cea2')
+ for(let h=0;h<5;h++)box(X+u+rnd(w)-w/2,Y+v+rnd(w)-w/2,2,1,'#283f4144')
+ }
+ }
+ if(c=='樹'){
+ blob(X+4,Y+7,17,7,'#18473352');box(X-4,Y-6,9,17,'#513c30');box(X-2,Y,3,10,'#936039')
+ let pal=fall?['#773f33','#bc592f','#eb8b38','#ffd375']:s=='春'&&!rnd(4)?['#85414f','#ca6774','#f39b98','#ffe9c9']:['#174f40','#287453','#489456',snow?'#d7e8d9':'#83bf58']
+ for(let [u,v,w] of [[0,-6,16],[-10,-10,10],[10,-12,10],[-5,-20,12],[5,-23,10],[0,-30,8]]){
+ blob(X+u,Y+v,w,w-2,pal[0]);blob(X+u-1,Y+v-2,w-1,w-3,pal[1]);blob(X+u-2,Y+v-4,w-3,w-5,pal[2])
+ for(let h=0;h<9;h++)box(X+u+rnd(w)-w/2-3,Y+v-rnd(w-4)-2,2+rnd(3),2,pal[3])
+ }}
+ if(c=='家'){
+ box(X-17,Y-15,34,27,'#794137');box(X-15,Y-14,30,24,'#ffe0ab');box(X-5,Y-4,10,16,'#633831')
+ for(let h of [-13,7]){box(X+h,Y-6,6,8,'#97553d');box(X+h+1,Y-5,4,6,'#ffb543')}
+ for(let n=0;n<14;n++){box(X-22+n,Y-11-2*n,45-2*n,2,n%3?'#ac4e39':'#e8754c');box(X-22+n,Y-11-2*n,3,2,'#ffbd73')}
+ }
+ let stage=l.plants[k]?.[0]
+ if(stage){box(X,Y-8,2,16,'#315736');blob(X-3,Y+2,4,2,'#448341');if(stage>1)blob(X+4,Y-2,4,2,'#316935');if(stage==3)petal(X+1,Y-9)}
+ if(l.drops[k])petal(X,Y)
+ if(l.ink[k]){box(X+6,Y+6,7,5,'#69482977');box(X+5,Y+5,7,5,'#f8eab9');box(X+6,Y+6,4,1,'#b48460');box(X+6,Y+8,2,1,'#b48460');box(X+10,Y+8,2,2,'#cd5540')}
+ }
+ g=ctx
+}
+const sprite=[
+'     hhhh      ',
+'    hhhhhh     ',
+'    hhHhhh     ',
+'   hhhhhhhh f  ',
+'  hhHHHHhhhfff ',
+' hHHhhhhhhhhf  ',
+' hhhhshhhshhh  ',
+' hhssssshsshh  ',
+' hhsksssskhhh  ',
+' hhsp ssspshh  '.replace('p ','ps'),
+' hhsssssssshh  ',
+' hhhhwsswhhhh  ',
+' hhrrrwwrrrhh  ',
+' hrrRrrrrrRrh  ',
+' hrRwwwwwwwRh  ',
+' hrRrRRRRrrRh  ',
+'  ssrRrrRrss   ',
+'   rRrrrrRr    ',
+'  rRrrrrrrRr   ',
+'  RwwwwwwwwR   ']
+const pal={h:'#302333',H:'#61404a',s:'#ffdab2',f:'#ff7880',p:'#f59787',k:'#231929',w:'#fff4d8',r:'#df4d57',R:'#a4324f'}
+function fleur(X,Y,act,t,move){
+ let book=/dictionary|notebook|write/.test(act),bend=/plant|pick|water|place/.test(act),walk=Math.floor(t*7)%2
+ blob(X,Y,10,3,'#202e405c')
+ g.save();g.translate(X,Y-22+(move?walk:book?3:bend?Math.round(2+2*Math.sin(t*5)):Math.round(Math.sin(t*3)*.65)))
+ if(act=='west')g.scale(-1,1)
+ for(let f of [-1,1])box(f*3-2,20,4,move&&walk==(f==1)?1:3,'#432334')
+ sprite.forEach((row,j)=>[...row].forEach((ch,i)=>{
+ if(act=='north'&&j>=6&&j<=13&&i>1&&i<11)ch='h'
+ if(ch=='k'&&Math.sin(t*2)>.98)ch='p'
+ if(pal[ch])box(i-6,j,1,1,pal[ch])
+ }))
+ box(6,4,1,1,'#ffe877')
+ if(book){box(-6,13,13,7,'#613c35');for(let x of [-5,1]){box(x,12,5,6,'#fff0c4');box(x+1,14,3,1,'#b49579')}box(Math.sin(t*6)>0?0:1,12,1,6,'#c68652');if(act.includes('write'))for(let i=0;i<6;i++)box(3+i,15-i+Math.round(Math.sin(t*10)),1,2,'#633631')}
+ if(act=='sing'){let y=-4+Math.round(Math.sin(t*4)*2);box(11,y,1,6,'#fff7c0');box(12,y,2,2,'#fff7c0');box(9,y+5,3,2,'#fff7c0')}
+ if(act=='place'||act=='pick')petal(7,14)
+ if(act.includes('water'))for(let i=0;i<3;i++)box(8+i*2,14+Math.floor((t*10+i*3)%8),2,3,'#a1f3ff')
+ if(act=='plant'){box(7,17,1,5,'#24593f');box(5,16,3,2,'#daf379');box(8,15,3,2,'#ccf569')}
+ g.restore()
+}
+
+const delta={north:-32,south:32,east:1,west:-1}
+let route=[...l.track.slice(-E.length),p]
+if(route.length!==E.length+1||E.some((r,i)=>route[i+1]-route[i]!=(delta[r.action]||0))){
+ route=[p];for(let r of [...E].reverse())route.unshift(route[0]-(delta[r.action]||0))
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let playing=!reduced,full=false,idx=reduced?E.length-1:0,frac=reduced?1:0,rate=1,tm=0,last=0,visible=true
+const names={north:'Walking north',south:'Walking south',west:'Walking west',east:'Walking east',sing:'Singing',write:'Leaving an inscription',plant:'Planting',water:'Watering a plant',place:'Putting down a flower',pick:'Picking up a flower',wait:'Waiting',observe:'Looking around','collect water':'Collecting water','consult dictionary':'Looking up a word','write notebook':'Writing in her notebook','read notebook':'Reading her notebook'}
+$('seek').max=E.length-1
+let buttons=[]
+for(let j=E.length-1;j>=Math.max(0,E.length-6);j--){
+ let b=document.createElement('button'),s=document.createElement('span')
+ s.textContent=when(E[j].t);b.append(s,E[j].action);b.onclick=()=>jump(j);$('log').append(b);buttons.push([j,b])
+}
+function update(){
+ const r=E[idx],a=r.result,to=route[idx+1]
+ $('clock').textContent=when(r.t)+' · Replay'
+ $('count').textContent=(idx+1)+' / '+E.length
+ $('seek').value=idx
+ $('act').textContent=names[r.action]||r.action
+ $('loc').textContent=(place[a[3]]||'Garden')+' · '+to%32+', '+(to>>5)
+ $('weather').textContent=({春:'Spring',夏:'Summer',秋:'Autumn',冬:'Winter'})[a[0]]+' · '+({雨:'Rain',雪:'Snow',光:'Clear'})[a[2]]+' · '+(a[1]=='夜'?'Night':'Day')+(a[5]=='螢'?' · Fireflies':'')
+ $('view').textContent=r.sight.match(/.{5}/gu).join('\n')
+ for(let [j,b] of buttons)b.setAttribute('aria-current',j===idx)
+ let n=poems.findIndex(q=>q.t===r.t)
+ if(n>=0){at=n;display()}
+}
 function draw(){
-seed=4
-for(let j=0;j<32;j++)for(let i=0;i<32;i++){
-let X=i*32,Y=j*32,c=l.grid[j][i],water='水荷橋'.includes(c)
-rect(X,Y,32,32,water?'#55999a':c=='草'&&l.cycle&&((j*32+i)*37+17)%101<Math.min(80,l.hour*2,(120-l.hour)*4)?'#e0ba62':c=='地'?'#d9c696':a[0]=='冬'?'#d9e3dd':a[0]=='秋'?'#c2af70':'#9db67b')
-for(let r=0;r<17;r++)oval(X+rand()*32,Y+rand()*32,water?rand()*10:rand()*6,water?.9:rand()*4,rand()<.5?'#ffface33':'#144d4520')
+ const r=E[idx],a=r.result,from=route[idx],to=route[idx+1],f=Math.min(1,frac*1.35),u=f*f*(3-2*f)
+ if(season!=a[0])landscape(a[0])
+ const X=16+32*((from%32)*(1-u)+(to%32)*u),Y=16+32*((from>>5)*(1-u)+(to>>5)*u)
+ const scale=full?.25:$('vision').checked?1.25:1
+ const w=320/scale,h=240/scale
+ let left=full?-128:Math.round(Math.max(0,Math.min(1024-w,X-w/2))),top=full?0:Math.round(Math.max(0,Math.min(1024-h,Y-h/2)))
+ 
+ g=ctx;g.imageSmoothingEnabled=false
+ box(0,0,320,240,'#173831')
+ g.save()
+ if(full){g.translate(40,0);g.scale(240/1024,240/1024)}
+ else {g.scale(scale,scale);g.translate(-left,-top)}
+ g.drawImage(world,0,0)
+ let night=a[1]=='夜',rain=a[2]=='雨'
+ for(let j=Math.max(0,top>>5);j<Math.min(32,full?32:1+((top+h)>>5));j++)for(let i=Math.max(0,left>>5);i<Math.min(32,1+((left+w)>>5));i++){
+ let k=i+32*j
+ if(tile(i,j)=='水')for(let q=0;q<3;q++){
+ let x=i*32+(k*15+q*7)%23+Math.sin(tm*1.6+q+k)*2,y=j*32+(k*7+q*13)%30
+ box(x,y,5,1,'#c5f6df88');box(x+4,y-1,3,1,'#e5ffe688')}
+ }
+ if(night||rain)box(0,0,1024,1024,night?'#13204b88':'#22455a30')
+ if($('trail').checked){
+ g.strokeStyle='#fff7c0';g.lineWidth=full?5:1.6;g.setLineDash(full?[7,6]:[3,3]);g.beginPath()
+ for(let n of l.track.slice(0,l.track.length-E.length+idx+1))g.lineTo(n%32*32+16,(n>>5)*32+16)
+ g.lineTo(X,Y);g.stroke();g.setLineDash([])
+ }
+ if($('vision').checked){
+ let x=32*((from%32)-2),y=32*((from>>5)-2)
+ g.beginPath();g.rect(0,0,1024,1024);g.rect(x,y,160,160);g.fillStyle='#132e32f2';g.fill('evenodd')
+ }
+ if(a[5]=='螢')for(let i=0;i<17;i++){
+ let x=X+100*Math.sin(i*17+tm*.3),y=Y+69*Math.sin(i*29+.52*tm)
+ if(Math.cos(tm*1.9+i)>.1){blob(x,y,4,4,'#fef99424');box(x,y,2,2,'#fff989')}
+ }
+ if(full){blob(X,Y,35,35,'#fff8df');blob(X,Y,26,26,'#d95150')}
+ else{
+ g.save();g.translate(Math.round(X),Math.round(Y));g.scale(1.5,1.5)
+ fleur(0,0,r.action,tm,from!==to&&f<1);g.restore()
+ }
+ g.restore()
+ if(a[2]!='光'&&!full)for(let i=0;i<112;i++){
+ let x=(i*157+320-(tm*(rain?42:9))%320)%320,y=(i*51+tm*(rain?136:21))%250
+ box(x,y, rain?1:2,rain?4:2,'#fffbed99')
+ if(rain)box(x-1,y+4,1,3,'#ebffff70')
+ }
 }
-for(let j=0;j<32;j++)for(let i=0;i<32;i++){
-let X=i*32+16,Y=j*32+16,k=j*32+i,c=l.grid[j][i]
-if(c=='樹'){oval(X+4,Y+5,18,11,'#38543e55');rect(X-2,Y-13,5,21,'#635031');for(let h=0;h<3;h++)tri(X,Y-h*9,19-3*h,26,['#235448','#39735c','#548766'][h])}
-if(c=='山'){oval(X,Y+3,22,18,'#526759');oval(X-2,Y-3,18,16,'#748377');oval(X-5,Y-8,11,8,'#94a08b')}
-if(c=='橋'){for(let h=-16;h<16;h+=8)rect(X+h,Y-14,7,28,'#ae7757');for(let h of [-14,12])rect(X-16,Y+h,32,3,'#703f30')}
-if(c=='荷'){oval(X,Y,13,9,'#457b59');if(rand()<.4)flower(X,Y-4)}
-if(c=='家'){rect(X-22,Y-12,44,28,'#fff0c9');rect(X-5,Y-5,10,21,'#824f37');tri(X,Y-10,32,21,'#753c35');tri(X,Y-16,25,18,'#a95542')}
-if(l.plants[k]){let g=l.plants[k][0];rect(X-1,Y-5,3,16,'#346040');oval(X-5,Y,6,3,'#427845');if(g>=2)oval(X+5,Y-3,7,4,'#295a39');if(g==3)flower(X,Y-8)}
-if(l.drops[k])flower(X,Y)
-if(l.ink[k])rect(X+7,Y+4,7,10,'#fff5cd')
+function toggle(on){playing=on;$('play').textContent=on?'Pause':'Play';last=0}
+function jump(n){toggle(false);idx=n;frac=1;update();draw()}
+$('seek').oninput=()=>jump(+$('seek').value)
+$('now').onclick=()=>jump(E.length-1)
+$('play').onclick=()=>{if(!playing&&frac==1){if(idx==E.length-1)idx=0;frac=0;update()}toggle(!playing)}
+$('speed').onclick=()=>{rate=rate===1?2:rate===2?.5:1;$('speed').textContent=rate+'×'}
+$('find').onclick=()=>{full=!full;$('vision').checked=false;$('find').textContent=full?'Follow Fleur':'Full map';draw()}
+$('vision').onchange=()=>{full=false;$('find').textContent='Full map';draw()}
+$('trail').onchange=draw
+function frame(t){
+ requestAnimationFrame(frame)
+ if(!visible||!playing||document.hidden){last=0;return}
+ if(last&&t-last<48)return
+ let dt=last?Math.min(.5,(t-last)/1000)*rate:0;last=t;tm+=dt
+ frac+=dt/(E[idx].text?3.6:1.75)
+ if(frac>=1){frac=0;idx=(idx+1)%E.length;update()}
+ draw()
 }
-if(a[1]=='夜')rect(0,0,1024,1024,'#10214788')
-if(a[2]!='光')for(let h=0;h<600;h++)oval(rand()*1024,rand()*1024,1.3,a[2]=='雨'?6:1.6,'#ffffff60')
-if($('trail').checked){ctx.strokeStyle='#fffbda';ctx.lineWidth=4;ctx.setLineDash([6,6]);ctx.beginPath();for(let t of [...l.track,p])ctx.lineTo(t%32*32+16,(t>>5)*32+16);ctx.stroke();ctx.setLineDash([])}
-if($('vision').checked)for(let i=0;i<1024;i++)if(Math.abs(i%32-x)>2||Math.abs((i>>5)-y)>2)rect(i%32*32,(i>>5)*32,32,32,'#112e2bfa')
-let X=x*32+16,Y=y*32+16
-if(a[5]=='螢')for(let i=0;i<9;i++)oval(X+rand()*140-70,Y+rand()*140-70,3,3,'#fffa8a')
-if(focus)oval(X,Y,56,56,'#fff8be99')
-oval(X,Y,23,23,'#fff8ed');oval(X,Y,20,20,'#b64461');tri(X,Y+14,12,22,'#ffb2b9');oval(X,Y-8,10,10,'#312733');oval(X,Y-5,7,6,'#ffddbd');flower(X+9,Y-13)
+new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(canvas)
+new ResizeObserver(()=>parent.postMessage({atlasHeight:document.body.offsetHeight+55},"*")).observe(document.body)
+toggle(playing);update();draw();requestAnimationFrame(frame)
+
 }
-$('trail').onchange=$('vision').onchange=draw;$('find').onclick=()=>{focus=!focus;draw()};draw()
-new ResizeObserver(()=>parent.postMessage({atlasHeight:document.body.offsetHeight+80},"*")).observe(document.body)
-}
-renderGarden()</script>
+renderGarden()</script></html>
