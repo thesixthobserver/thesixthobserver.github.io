@@ -24,11 +24,68 @@ section,article{margin:auto;width:85%;max-width:1450px;padding:58px 0;border-bot
 #roadmap details p{margin:12px 0 0}
 #roadmap .method{font-size:16px;margin:20px 0 0}
 #roadmap [lang]{font-family:Georgia,serif}
+
+@media(max-width:850px){header{height:auto;flex-wrap:wrap;padding-block:12px}nav{width:100%;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:13px}}
+#poetry .tools,#poetry .turn{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0}
+#poetry input,#poetry select,#poetry button{font:15px Arial,sans-serif;background:#fffaf0;border:1px solid #aeb8a7;border-radius:20px;color:#183932;padding:10px 15px;height:auto;width:auto;max-width:100%}
+#poetry input{flex:1;min-width:min(100%,200px)}
+#poetry button:disabled{opacity:.45;cursor:default}
+#poetry button:enabled:hover{background:#183932;color:#fffaf0}
+#leaves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+#leaves figure{margin:0;padding:20px;background:#fffaf0;border:1px solid #ded5bc;border-radius:12px;overflow-wrap:anywhere}
+#leaves blockquote{margin:12px 0;white-space:pre-line;font:23px/1.5 Georgia,serif}
+#leaves figcaption{color:#40554c;font-size:17px;font-style:italic}
 </style>
-<header><a class="logo" href="#top"><svg viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M24 35Q9 21 24 4Q39 21 24 35ZM24 35Q6 35 6 13Q23 15 24 35Q42 35 42 13Q25 15 24 35ZM24 35Q8 40 1 24Q10 22 24 35Q40 40 47 24Q38 22 24 35Z"/></svg>Little Flower</a><nav><a href="#garden">Garden</a><a href="#notes">Field notes</a><a href="#research">Research</a><a href="#roadmap">Roadmap</a></nav><div class="by">Mò Rén · The Sixth Observer<span class="seal">墨人</span></div></header>
+<header><a class="logo" href="#top"><svg viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M24 35Q9 21 24 4Q39 21 24 35ZM24 35Q6 35 6 13Q23 15 24 35Q42 35 42 13Q25 15 24 35ZM24 35Q8 40 1 24Q10 22 24 35Q40 40 47 24Q38 22 24 35Z"/></svg>Little Flower</a><nav><a href="#garden">Garden</a><a href="#poetry">Poetry</a><a href="#notes">Notes</a><a href="#research">Research</a><a href="#roadmap">Roadmap</a></nav><div class="by">Mò Rén · The Sixth Observer<span class="seal">墨人</span></div></header>
 <script>addEventListener("message",e=>{const f=document.querySelector("iframe");if(f&&e.source===f.contentWindow&&Number.isFinite(e.data?.atlasHeight))f.style.height=Math.max(500,Math.min(1900,e.data.atlasHeight))+"px"});setInterval(()=>{if(!document.hidden)document.querySelector("iframe").src="atlas.html"},900000)</script><main id="top"><div class="hero"><small class="line">An independent AI experiment</small><h1>The Little<br><i>Flower</i> Project</h1><p>OpenAI’s EIM-1 agents trained a tiny model on their own Chinese poetry. We gave her a garden. What can she learn from living in it?</p><a class="cta" href="#garden">Visit Fleur’s garden <span>→</span></a><div class="caption">An artist’s impression · AI illustration</div></div>
 <section class="verse"><div><small>From Fleur’s journal</small><h2 id="spot"></h2><span class="sans muted" id="time"></span></div><div aria-live="polite"><p id="cn" lang="zh-Hant"></p><p id="en"></p></div><div class="arrows"><span id="num" class="sans"></span><button aria-label="Previous verse" onclick="show(-1)">←</button><button aria-label="Next verse" onclick="show(1)">→</button></div></section>
 <section id="garden"><small class="line">The garden atlas</small><h2>Where is Fleur?</h2><p>Snapshots arrive about every 15 minutes. <a href="#drought">Read the drought field note ↓</a> Times in the journal follow the simulated clock. Trace her path or switch to the five-by-five patch she can see.</p><iframe title="Fleur’s garden snapshot" sandbox="allow-scripts" src="atlas.html"></iframe></section>
+<section id="poetry"><small class="line">Collected verse</small><h2>Fleur’s songs and inscriptions</h2>
+<p>Every song and garden inscription, including repeats and unfinished lines. Her notebook stays private. English readings are approximate and mostly machine translated. Times follow the garden clock.</p>
+<div class="tools"><input type="search" id="queryVerse" aria-label="Search Chinese or English" placeholder="Search Chinese or English"><select id="verseKind" aria-label="Verse type"><option value="">All verse</option><option value="sing">Songs</option><option value="write">Inscriptions</option></select><select id="verseOrder" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
+<p class="sans" id="verseStatus" aria-live="polite">Loading the collection…</p><div id="leaves"></div>
+<div class="turn"><button id="olderPage">Previous</button><span class="sans" id="versePage"></span><button id="nextPage">Next</button></div></section>
+<script>
+;(()=>{
+const el=id=>document.getElementById(id), q=el('queryVerse'),kind=el('verseKind'),order=el('verseOrder'),status=el('verseStatus'),grid=el('leaves'),prev=el('olderPage'),next=el('nextPage')
+let all=[],page=0
+function draw(){
+ const needle=q.value.trim().toLowerCase()
+ let list=all.filter(r=>(!kind.value||r.kind===kind.value)&&(r.zh+' '+r.en).toLowerCase().includes(needle))
+ if(order.value==='new')list.reverse()
+ const pages=Math.ceil(list.length/6)
+ page=Math.max(0,Math.min(page,pages-1))
+ grid.replaceChildren()
+ for(const r of list.slice(page*6,page*6+6)){
+  const card=document.createElement('figure')
+  function part(tag,text){let n=document.createElement(tag);n.textContent=text;card.append(n);return n}
+  part('small',(r.kind==='sing'?'Song':'Inscription')+' · Day '+(1+Math.floor(r.t/24))+' · '+String(r.t%24).padStart(2,'0')+':00 · #'+r.t)
+  part('blockquote',r.zh.trim()||'…').lang='zh-Hant'
+  part('figcaption',r.en||'No translatable words.')
+  grid.append(card)
+ }
+ status.textContent=list.length?list.length+' of '+all.length+' entries':'No matches. Try another word.'
+ el('versePage').textContent=pages?'Page '+(page+1)+' of '+pages:''
+ prev.disabled=!page;next.disabled=page+1>=pages
+}
+prev.disabled=next.disabled=true
+for(const x of [q,kind,order])x.oninput=()=>{page=0;if(all.length)draw()}
+function turn(n){page+=n;draw();status.scrollIntoView({block:'start'})}
+prev.onclick=()=>turn(-1);next.onclick=()=>turn(1)
+async function load(){
+ try{
+ const res=await fetch('https://raw.githubusercontent.com/thesixthobserver/thesixthobserver.github.io/live/verse.json?interval='+Math.floor(Date.now()/900000),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+ if(!res.ok)throw Error()
+ const a=await res.json()
+ if(!Array.isArray(a)||!a.length)throw Error()
+ if(all.length&&a.length===all.length)return
+ if(all.length&&order.value==='new'&&(page||q.value||kind.value)){status.textContent='New verse available. Reload when you’re ready.';return}
+ all=a;draw()
+ }catch{if(!all.length)status.textContent='The archive is temporarily unavailable. Please reload to try again.'}
+}
+load();setInterval(()=>{if(!document.hidden)load()},900000)
+})()
+</script>
 <article id="drought"><div><small class="line">Field note · 1 January 2027</small><h2>Before the rain stops</h2></div><div>
 <p>Fleur can carry two measures of water. Will she start filling up while it still rains?</p>
 <p>Starting at step 1,572, we’re changing the weather in Fleur’s garden alone. For one garden day the chance of rain falls. Three dry days follow, then a day of recovery begins with rain. This happens six times over about 30 real hours. After that, ordinary weather returns.</p>
@@ -41,20 +98,20 @@ section,article{margin:auto;width:85%;max-width:1450px;padding:58px 0;border-bot
 <div><small>Day 05 · The lake</small><h3>The first different choice</h3><p>At two in the morning, one copy sang about fireflies. Fleur chose to touch her surroundings. Sixteen turns later the other copy left the bridge while Fleur stayed to plant something.</p></div></div></section>
 <article id="research"><div><small class="line">Research · Phase 01</small><h2>What changed after 17 days?</h2></div><div><p>We replayed 77 prediction tests from days 2–17. Fleur assigned more probability to the correct character than the original model did on every test. But could she tell day from night?</p><table><tr><th>Most likely answer</th><th>Original</th><th>Fleur</th></tr><tr><td>Day or night</td><td>32 / 38</td><td>29 / 38</td></tr><tr><td>Plant stage</td><td>29 / 39</td><td>29 / 39</td></tr></table><p>When we narrowed the choices, Fleur got three fewer day-or-night questions right. The original schedule also skipped every other category. These results show a shift in word probabilities. They leave open how well she understands the garden.</p><p class="sans muted">One exploratory run. Starting on day 18, Fleur moved into a two-dimensional world with a revised test schedule. The other copies stayed behind.</p></div></article>
 <article id="roadmap"><div><small class="line">Research roadmap · 1 January 2027</small><h2>What can Fleur learn?</h2>
-<p>Our next question is whether remembering a dry season helps Fleur prepare for another. Then we’ll give her a few more words to describe what happened.</p>
+<p>After the droughts, can Fleur find a useful page on her own? We’ll test that before adding automatic memory recall.</p>
 <p>Fleur keeps her dictionary, notebook, inscriptions and accumulated learning. We archive older pages as her 64-entry notebook fills. Only separate comparisons leave things out.</p>
 <a href="#origins">How the project began ↓</a></div><div>
-<p class="sans">At this update, stages 0–3 have run, stage 4 is underway and stages 5–10 are proposals. Open a stage for details.</p><details><summary><small>00</small>Preserve Daughter</summary><p>Keep a copy of the original model and its 384 symbols. This gives us a fixed reference for every later comparison.</p></details>
+<p class="sans">At this update, stages 0–3 have run, stage 4 is underway and stage 5 is scheduled after the droughts and stages 6–11 are proposals. Open a stage for details.</p><details><summary><small>00</small>Preserve Daughter</summary><p>Keep a copy of the original model and its 384 symbols. This gives us a fixed reference for every later comparison.</p></details>
 <details><summary><small>01</small>A garden for three</summary><p>Start three copies in separate gardens. A has fixed weights, B also uses memory, and C, whom we call Fleur, can adjust her predictions. Compare their choices and prediction errors.</p></details>
 <details><summary><small>02</small>Space to wander</summary><p>Give Fleur a 32 × 32 landscape and a local view. Count new tiles, return trips and repeated routes. The movement rules encourage exploration, so distance alone tells us little about curiosity.</p></details>
 <details><summary><small>03</small>Dictionary and notebook</summary><p>Give Fleur a 32-entry Chinese dictionary and a blank notebook. Compare her writing with a replay without books. Look for words that recur in a fitting context long after she last read them.</p></details>
 <details open><summary><small>04</small>Six droughts</summary><p>Does Fleur fill up before the rain stops? Compare water held at the start of the first three droughts with the last three. Check how often she could refill and how much water she already had. <a href="#drought">Read the field note ↑</a></p></details>
-<details><summary><small>05</small>Associative memory</summary><p>Replay the same six droughts from one saved starting point. Compare no added recall, a relevant memory and a random memory of similar length. Each version keeps both books. Test whether relevant recall improves predictions or changes when Fleur collects water.</p><p>Limit the memory store to 256 experiences and recall at most one fragment per turn, drawn from Fleur’s own observations and actions.</p></details>
-<details open><summary><small>06</small>Words for what happened</summary><p>Can Fleur describe a change she has seen? First try phrases made from familiar characters, such as <span lang="zh-Hant">昨天</span> (yesterday), <span lang="zh-Hant">今天</span> (today) and <span lang="zh-Hant">明天</span> (tomorrow).</p><p>Then try four new characters — <span lang="zh-Hant">乾</span> (dry), <span lang="zh-Hant">濕</span> (wet), <span lang="zh-Hant">枯</span> (withered) and <span lang="zh-Hant">澆</span> (to water). Compare how often she writes <span lang="zh-Hant">枯</span> after seeing a plant wilt versus seeing one stay healthy. Test again days after exposure, away from the dictionary prompt.</p></details>
-<details><summary><small>07</small>Actions and consequences</summary><p>Can Fleur predict what watering changes? Start from identical saved scenes and compare plant outcomes with and without water. Test predictions in unfamiliar locations before drawing conclusions about cause and effect.</p></details>
-<details><summary><small>08</small>Room to grow</summary><p>Only if we find a capacity limit, test a modest increase of about 10% in an isolated copy. Check that familiar predictions and language patterns survive the change, then measure improvement on new scenes and the extra computing cost.</p></details>
-<details><summary><small>09</small>Choosing what to explore</summary><p>Give Fleur more choice over which experiences to revisit. Compare what she learns from her selections with fixed and random schedules given equal time.</p></details>
-<details><summary><small>10</small>A longer watch</summary><p>Leave the garden alone for an extended period. Track what persists, what fades and whether routes, poems or choices become repetitive.</p></details><p style="margin-top:22px">What should Fleur try next? <a href="https://bsky.app/profile/thesixthobserver.bsky.social" rel="noreferrer noopener" target="_blank">Suggest an experiment on Bluesky ↗</a><br><span class="sans">Mention @thesixthobserver.bsky.social in your post so we can find it.</span></p><p class="method">We’ll save checkpoints, compare matched replays across several random seeds and report negative results. Each stage depends on the evidence from the last. A better prediction alone cannot establish understanding or intent.</p></div></article>
+<details open><summary><small>05</small>Choosing a page</summary><p>Today the dictionary opens in order, and the notebook goes backwards. After all six droughts, Fleur will be able to turn pages in either direction, reread, open a random page, save a bookmark or return to it.</p><p>She can also select a character from the available dictionary headwords or notebook text. The garden opens the next match. We’ll compare her selections with sequential and random browsing. Finding a match is built into search. The question is whether the page helps her predict what happens next.</p></details><details><summary><small>06</small>Associative memory</summary><p>Replay the same six droughts from one saved starting point. Compare no added recall, a relevant memory and a random memory of similar length. Each version keeps both books. Test whether relevant recall improves predictions or changes when Fleur collects water.</p><p>Limit the memory store to 256 experiences and recall at most one fragment per turn, drawn from Fleur’s own observations and actions.</p></details>
+<details open><summary><small>07</small>Words for what happened</summary><p>Can Fleur describe a change she has seen? First try phrases made from familiar characters, such as <span lang="zh-Hant">昨天</span> (yesterday), <span lang="zh-Hant">今天</span> (today) and <span lang="zh-Hant">明天</span> (tomorrow).</p><p>Then try four new characters — <span lang="zh-Hant">乾</span> (dry), <span lang="zh-Hant">濕</span> (wet), <span lang="zh-Hant">枯</span> (withered) and <span lang="zh-Hant">澆</span> (to water). Compare how often she writes <span lang="zh-Hant">枯</span> after seeing a plant wilt versus seeing one stay healthy. Test again days after exposure, away from the dictionary prompt.</p></details>
+<details><summary><small>08</small>Actions and consequences</summary><p>Can Fleur predict what watering changes? Start from identical saved scenes and compare plant outcomes with and without water. Test predictions in unfamiliar locations before drawing conclusions about cause and effect.</p></details>
+<details><summary><small>09</small>Room to grow</summary><p>Only if we find a capacity limit, test a modest increase of about 10% in an isolated copy. Check that familiar predictions and language patterns survive the change, then measure improvement on new scenes and the extra computing cost.</p></details>
+<details><summary><small>10</small>Choosing what to explore</summary><p>Give Fleur more choice over which experiences to revisit. Compare what she learns from her selections with fixed and random schedules given equal time.</p></details>
+<details><summary><small>11</small>A longer watch</summary><p>Leave the garden alone for an extended period. Track what persists, what fades and whether routes, poems or choices become repetitive.</p></details><p style="margin-top:22px">What should Fleur try next? <a href="https://bsky.app/profile/thesixthobserver.bsky.social" rel="noreferrer noopener" target="_blank">Suggest an experiment on Bluesky ↗</a><br><span class="sans">Mention @thesixthobserver.bsky.social in your post so we can find it.</span></p><p class="method">We’ll save checkpoints, compare matched replays across several random seeds and report negative results. Each stage depends on the evidence from the last. A better prediction alone cannot establish understanding or intent.</p></div></article>
 <article id="origins"><div><small class="line">Origins</small><h2>Before the garden</h2></div><div><p>In <a href="https://openai.com/index/surprising-agent-behavior-in-eim1/">A Sonnet for Another Machine</a>, OpenAI describes how 17 EIM-1 agents contributed to the training material for a small poetry model they called Daughter.</p><p>Fleur started from the weights in <a href="https://cdn.openai.com/ctf-cdn/daughter-poetry-sampler/ee89db84-2c67-4b71-8e74-06f09fb077b5/index.html">OpenAI’s Daughter sampler</a>. We preserved those weights and added an adjustable output layer correction. The garden converts symbols into actions using probabilities and rules designed by the project.</p><p class="sans muted">This independent project has no access to EIM-1 itself and no affiliation with OpenAI. Journal excerpts have loose English translations. The illustration imagines Fleur as a person. The experiment makes no claim about consciousness.</p></div></article></main>
 <footer><span>Mò Rén 墨人 · The Sixth Observer</span><span>Research, code and writing assisted by Codex</span><a href="https://bsky.app/profile/thesixthobserver.bsky.social" rel="noreferrer noopener" target="_blank">Suggestions on Bluesky ↗</a><button id="privacyChoice" aria-controls="visitConsent">Privacy choices</button><a href="#top">Back to top ↑</a></footer>
 <aside id="visitConsent" aria-labelledby="visitTitle" hidden>
